@@ -1,0 +1,80 @@
+{
+  "model_type": "linear_regression_gradient_descent",
+  "base_features": [
+    "engine-size",
+    "horsepower",
+    "curb-weight",
+    "city-mpg",
+    "highway-mpg"
+  ],
+  "engineered_features": [
+    {
+      "name": "hp_per_weight",
+      "description": "horsepower / curb-weight (power-to-weight proxy)"
+    },
+    {
+      "name": "engine_per_weight",
+      "description": "engine-size / curb-weight (engine size relative to weight)"
+    },
+    {
+      "name": "mpg_avg",
+      "description": "(city-mpg + highway-mpg) / 2 (overall fuel efficiency)"
+    },
+    {
+      "name": "mpg_gap",
+      "description": "highway-mpg - city-mpg (efficiency difference)"
+    }
+  ],
+  "all_features": [
+    "engine-size",
+    "horsepower",
+    "curb-weight",
+    "city-mpg",
+    "highway-mpg",
+    "hp_per_weight",
+    "engine_per_weight",
+    "mpg_avg",
+    "mpg_gap"
+  ],
+  "mean": [
+    126.15094339622641,
+    102.98113207547169,
+    2545.264150943396,
+    25.459119496855347,
+    30.968553459119498,
+    0.03980366548076545,
+    0.048987913497843344,
+    28.21383647798742,
+    5.509433962264151
+  ],
+  "std": [
+    40.41470382513678,
+    39.06815069488707,
+    527.9670688800235,
+    6.484371282000084,
+    6.778082866230077,
+    0.009622671981433717,
+    0.007301516919958254,
+    6.588645445267884,
+    1.5290393437781145
+  ],
+  "weights": [
+    9686.23126721653,
+    -4423.936874127709,
+    2173.361359710156,
+    293.842911583308,
+    356.8727074489015,
+    4790.893371297888,
+    -3547.903554591702,
+    328.1630008016667,
+    335.84894239912603
+  ],
+  "bias": 13118.84276729559,
+  "metrics_test": {
+    "MAE": 2106.9428965089533,
+    "RMSE": 2868.772708201383,
+    "R2": 0.8753335995872382
+  },
+  "python_version": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "dataset": "UCI Automobile imports-85"
+}
