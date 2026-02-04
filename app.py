@@ -7,7 +7,12 @@ from source.features import BASE_FEATURES, make_full_feature_row
 
 MODEL_PATH = Path("models/linear_regression_model.json")
 
+# If user leaves rate empty, we use this:
+DEFAULT_USD_TO_PKR = 280.0
 
+# =========================
+# THEME
+# =========================
 BG = "#0b1220"
 PANEL = "#111a2e"
 FG = "#e8eefc"
@@ -70,8 +75,8 @@ class PlaceholderEntry(tk.Entry):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Car Price Predictor")
-        self.geometry("860x560")
+        self.title("Car Price Predictor (PKR)")
+        self.geometry("900x590")
         self.configure(bg=BG)
 
         try:
@@ -94,7 +99,7 @@ class App(tk.Tk):
         ).pack(anchor="w")
 
         tk.Label(
-            header, text="Enter values → Predict. (No auto-fill)",
+            header, text="Predict in PKR (model predicts USD internally, then converts).",
             font=("Segoe UI", 10),
             fg=MUTED, bg=BG
         ).pack(anchor="w", pady=(2, 0))
@@ -116,7 +121,6 @@ class App(tk.Tk):
         grid = tk.Frame(left, bg=PANEL)
         grid.pack(fill="x", padx=12)
 
-        # Placeholders per feature
         placeholders = {
             "engine-size": "e.g. 130",
             "horsepower": "e.g. 90",
@@ -135,13 +139,30 @@ class App(tk.Tk):
             ent = PlaceholderEntry(
                 grid,
                 placeholder=placeholders.get(name, ""),
-                width=26,
+                width=28,
                 bg=TEXT_BG, fg=FG, insertbackground=FG,
                 relief="flat",
                 highlightbackground=BORDER, highlightthickness=1
             )
             ent.grid(row=r, column=1, sticky="w", padx=(12, 0), pady=8)
             self.entries[name] = ent
+
+        # Exchange Rate (NEW)
+        rate_row = len(BASE_FEATURES)
+        tk.Label(
+            grid, text="usd-to-pkr rate", font=("Segoe UI", 10, "bold"),
+            fg=FG, bg=PANEL
+        ).grid(row=rate_row, column=0, sticky="w", pady=8)
+
+        self.rate_entry = PlaceholderEntry(
+            grid,
+            placeholder=f"e.g. {DEFAULT_USD_TO_PKR}",
+            width=28,
+            bg=TEXT_BG, fg=FG, insertbackground=FG,
+            relief="flat",
+            highlightbackground=BORDER, highlightthickness=1
+        )
+        self.rate_entry.grid(row=rate_row, column=1, sticky="w", padx=(12, 0), pady=8)
 
         # Buttons
         btn_row = tk.Frame(left, bg=PANEL)
@@ -154,7 +175,6 @@ class App(tk.Tk):
             relief="flat", padx=18, pady=10
         )
         self.predict_btn.pack(side="left")
-
         self.predict_btn.bind("<Enter>", lambda e: self.predict_btn.configure(bg=BTN_BG_HOVER))
         self.predict_btn.bind("<Leave>", lambda e: self.predict_btn.configure(bg=BTN_BG))
 
@@ -183,19 +203,25 @@ class App(tk.Tk):
         )
 
         self.result_label = tk.Label(
-            right, text="Predicted Price: -",
+            right, text="Predicted Price (PKR): -",
             font=("Segoe UI", 18, "bold"),
             fg=ACCENT, bg=PANEL
         )
-        self.result_label.pack(anchor="w", padx=12, pady=(4, 10))
+        self.result_label.pack(anchor="w", padx=12, pady=(4, 4))
+
+        self.usd_label = tk.Label(
+            right, text="USD: -   Rate: -",
+            font=("Segoe UI", 10),
+            fg=MUTED, bg=PANEL
+        )
+        self.usd_label.pack(anchor="w", padx=12, pady=(0, 12))
 
         tk.Label(
-            right, text="Top contributors (approx):",
+            right, text="Top contributors (approx, USD units):",
             font=("Segoe UI", 10),
             fg=MUTED, bg=PANEL
         ).pack(anchor="w", padx=12)
 
-        # Text area with tags for color
         self.contrib = tk.Text(
             right, height=16,
             bg=TEXT_BG, fg=FG, insertbackground=FG,
@@ -206,26 +232,35 @@ class App(tk.Tk):
         self.contrib.tag_configure("pos", foreground=POS)
         self.contrib.tag_configure("neg", foreground=NEG)
         self.contrib.tag_configure("name", foreground=FG)
-
         self.contrib.configure(state="disabled")
 
-    def _read_inputs(self):
+    def _read_base_inputs(self):
         vals = []
         for name in BASE_FEATURES:
             raw = self.entries[name].get_value()
             if raw == "":
                 raise ValueError(f"Missing value for: {name}")
-
             try:
                 v = float(raw)
             except ValueError:
                 raise ValueError(f"Invalid number for {name}: '{raw}'")
-
             vals.append(v)
         return vals
 
+    def _read_rate(self) -> float:
+        raw = self.rate_entry.get_value()
+        if raw == "":
+            return DEFAULT_USD_TO_PKR
+        try:
+            rate = float(raw)
+        except ValueError:
+            raise ValueError(f"Invalid exchange rate: '{raw}'")
+        if rate <= 0:
+            raise ValueError("Exchange rate must be > 0")
+        return rate
+
     def on_fill_example(self):
-        # This does NOT auto-fill on startup; only when user clicks.
+        # Only fills when user clicks (not on startup)
         example = {
             "engine-size": "130",
             "horsepower": "90",
@@ -238,14 +273,22 @@ class App(tk.Tk):
             e._clear_placeholder()
             e.delete(0, tk.END)
             e.insert(0, v)
-        self.status.config(text="Status: example filled")
+
+        # Do NOT auto-fill rate; user can type it or leave blank
+        self.status.config(text="Status: example filled (rate left blank)")
 
     def on_clear(self):
         for name in BASE_FEATURES:
             e = self.entries[name]
             e.delete(0, tk.END)
             e._show_placeholder()
-        self.result_label.config(text="Predicted Price: -", fg=ACCENT)
+
+        self.rate_entry.delete(0, tk.END)
+        self.rate_entry._show_placeholder()
+
+        self.result_label.config(text="Predicted Price (PKR): -", fg=ACCENT)
+        self.usd_label.config(text="USD: -   Rate: -")
+
         self._set_contrib_lines([])
         self.status.config(text="Status: cleared")
 
@@ -262,7 +305,9 @@ class App(tk.Tk):
     def on_predict(self):
         try:
             self.status.config(text="Status: predicting...")
-            base_vals = self._read_inputs()
+
+            base_vals = self._read_base_inputs()
+            rate = self._read_rate()
 
             full_x = make_full_feature_row(base_vals)
 
@@ -274,7 +319,8 @@ class App(tk.Tk):
 
             x_std = standardize(full_x, mean, std)
             contributions = [w[i] * x_std[i] for i in range(len(w))]
-            pred = sum(contributions) + b
+            pred_usd = sum(contributions) + b
+            pred_pkr = pred_usd * rate
 
             ranked = sorted(
                 zip(feature_names, contributions),
@@ -282,7 +328,9 @@ class App(tk.Tk):
                 reverse=True
             )[:10]
 
-            self.result_label.config(text=f"Predicted Price: {pred:.2f}", fg=ACCENT)
+            self.result_label.config(text=f"Predicted Price (PKR): {pred_pkr:,.0f}", fg=ACCENT)
+            self.usd_label.config(text=f"USD: {pred_usd:.2f}   Rate: 1 USD = {rate:.2f} PKR")
+
             self._set_contrib_lines(ranked)
             self.status.config(text="Status: done")
 

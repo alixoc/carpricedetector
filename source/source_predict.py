@@ -6,6 +6,8 @@ from source.features import BASE_FEATURES, make_full_feature_row
 
 MODEL_PATH = Path("models/linear_regression_model.json")
 
+DEFAULT_USD_TO_PKR = 280.0  # change anytime (example rate)
+
 
 def load_model():
     if not MODEL_PATH.exists():
@@ -29,10 +31,10 @@ def predict_and_explain(model, base_values_in_order):
 
     x_std = standardize(full_x, mean, std)
     contributions = [w[i] * x_std[i] for i in range(len(w))]
-    y = sum(contributions) + b
+    y_usd = sum(contributions) + b
 
     ranked = sorted(zip(feature_names, contributions), key=lambda t: abs(t[1]), reverse=True)
-    return y, ranked[:6]
+    return y_usd, ranked[:6]
 
 
 def main():
@@ -44,6 +46,7 @@ def main():
     parser.add_argument("--curb-weight", type=float, default=None)
     parser.add_argument("--city-mpg", type=float, default=None)
     parser.add_argument("--highway-mpg", type=float, default=None)
+    parser.add_argument("--usd-to-pkr", type=float, default=DEFAULT_USD_TO_PKR)
     args = parser.parse_args()
 
     inputs = {
@@ -59,14 +62,18 @@ def main():
             inputs[name] = float(input(f"Enter {name}: "))
 
     base_vals = [inputs[name] for name in BASE_FEATURES]
-    price, top = predict_and_explain(model, base_vals)
+    usd_price, top = predict_and_explain(model, base_vals)
+
+    pkr_price = usd_price * args.usd_to_pkr
 
     print("\nBase input features:")
     for k in BASE_FEATURES:
         print(f"  {k}: {inputs[k]}")
-    print(f"\nPredicted Price: {price:.2f}")
 
-    print("\nTop contributors (approx, in price units):")
+    print(f"\nPredicted Price (USD): {usd_price:.2f}")
+    print(f"Predicted Price (PKR): {pkr_price:,.0f}  (rate={args.usd_to_pkr})")
+
+    print("\nTop contributors (approx, in USD units):")
     for fname, contrib in top:
         sign = "+" if contrib >= 0 else "-"
         print(f"  {fname:18s} {sign}{abs(contrib):.2f}")
