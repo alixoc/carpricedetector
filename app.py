@@ -7,12 +7,8 @@ from source.features import BASE_FEATURES, make_full_feature_row
 
 MODEL_PATH = Path("models/linear_regression_model.json")
 
-# If user leaves rate empty, we use this:
 DEFAULT_USD_TO_PKR = 280.0
 
-# =========================
-# THEME
-# =========================
 BG = "#0b1220"
 PANEL = "#111a2e"
 FG = "#e8eefc"
@@ -35,7 +31,7 @@ def standardize(x, mean, std):
 
 def load_model():
     if not MODEL_PATH.exists():
-        raise FileNotFoundError("Model not found. Train first: python -m source.train")
+        raise FileNotFoundError("Model not found")
     return json.load(MODEL_PATH.open("r", encoding="utf-8"))
 
 
@@ -99,12 +95,12 @@ class App(tk.Tk):
         ).pack(anchor="w")
 
         tk.Label(
-            header, text="Predict in PKR (model predicts USD internally, then converts).",
+            header, text="Predict in PKR(Pakistani Rupees)).",
             font=("Segoe UI", 10),
             fg=MUTED, bg=BG
         ).pack(anchor="w", pady=(2, 0))
 
-        # Main body (2 columns)
+        
         body = tk.Frame(self, bg=BG)
         body.pack(fill="both", expand=True, padx=16, pady=12)
 
@@ -113,7 +109,7 @@ class App(tk.Tk):
         left.pack(side="left", fill="both", expand=True, padx=(0, 10))
         right.pack(side="left", fill="both", expand=True)
 
-        # LEFT: Inputs
+        
         tk.Label(left, text="Inputs", font=("Segoe UI", 14, "bold"), fg=FG, bg=PANEL).pack(
             anchor="w", padx=12, pady=(12, 8)
         )
@@ -147,7 +143,6 @@ class App(tk.Tk):
             ent.grid(row=r, column=1, sticky="w", padx=(12, 0), pady=8)
             self.entries[name] = ent
 
-        # Exchange Rate (NEW)
         rate_row = len(BASE_FEATURES)
         tk.Label(
             grid, text="usd-to-pkr rate", font=("Segoe UI", 10, "bold"),
@@ -164,7 +159,7 @@ class App(tk.Tk):
         )
         self.rate_entry.grid(row=rate_row, column=1, sticky="w", padx=(12, 0), pady=8)
 
-        # Buttons
+        
         btn_row = tk.Frame(left, bg=PANEL)
         btn_row.pack(fill="x", padx=12, pady=12)
 
